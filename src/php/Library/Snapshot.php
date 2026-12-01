@@ -318,7 +318,7 @@ final class Snapshot
     }
 
     /**
-     * Loads complete game metadata with the selected stage and validates its tag references.
+     * Loads complete game metadata with the selected version and stage and validates its tag references.
      * @param \stdClass $version Selected game version.
      * @param array{tags: array, categories: array} $catalog Validated catalog.
      * @return array<string, mixed>
@@ -331,6 +331,7 @@ final class Snapshot
             throw new RuntimeException('Incomplete metadata for game: ' . $version->id);
         }
         
+        $game['version'] = $version->version;
         $game['stage'] = $version->stage;
         $this->rules->game($catalog['tags'], $game);
         

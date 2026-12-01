@@ -525,7 +525,7 @@ final class Revisions
     {
         return $this->database->fetchAll(
             <<<'SQL'
-            SELECT g.identifier AS id, gv.id AS versionId, gv.stage, r.id AS releaseId
+            SELECT g.identifier AS id, gv.id AS versionId, gv.version, gv.stage, r.id AS releaseId
             FROM library_revision_releases AS vr
             JOIN releases AS r ON r.id = vr.release_id
             JOIN game_versions AS gv ON gv.id = r.game_version_id

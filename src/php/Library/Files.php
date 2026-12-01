@@ -69,6 +69,41 @@ final class Files
         return $this->resolve($revision, $path, $this->releaseQuery());
     }
 
+    /**
+     * Resolves one version file for the developer who owns the content.
+     *
+     * @param string $kind Owned content collection.
+     * @param string $identifier Game or screensaver identifier.
+     * @param string $version Exact version string.
+     * @param string $path Exact release file path.
+     * @param int $developerId Authenticated developer ID.
+     * @return FileResponse|null Verified file or null when it is unavailable to the owner.
+     * @throws \Throwable When lookup or integrity verification fails.
+     */
+    public function findOwnedVersion(string $kind, string $identifier, string $version, string $path, int $developerId): ?FileResponse
+    {
+        $table = match ($kind) {
+            'games' => 'game',
+            'screensavers' => 'screensaver',
+            default => throw new \InvalidArgumentException('Unknown content collection.'),
+        };
+
+        $rows = $this->database->fetchAll(
+            "SELECT f.content_id AS contentId, f.size_bytes AS size, f.checksum,
+                OCTET_LENGTH(c.content) AS storedSize
+            FROM {$table}s AS item
+            JOIN {$table}_versions AS v ON v.{$table}_id = item.id
+            JOIN releases AS r ON r.{$table}_version_id = v.id
+            JOIN release_files AS f ON f.release_id = r.id
+            LEFT JOIN file_contents AS c ON c.id = f.content_id
+            WHERE item.developer_id = ? AND BINARY item.identifier = BINARY ?
+                AND BINARY v.version = BINARY ? AND BINARY f.path = BINARY ?",
+            [$developerId, $identifier, $version, $path]
+        );
+
+        return $this->verifyFile($rows, $path, true);
+    }
+
     //--------------------------------------------------------------------------
     // Private methods
     //--------------------------------------------------------------------------
@@ -114,24 +149,37 @@ final class Files
         }
         
         $rows = $this->database->fetchAll($query, [(int) $record->id, $path]);
-        
+        return $this->verifyFile($rows, $path);
+    }
+
+    /**
+     * Checks file metadata and prepares the verified byte stream.
+     *
+     * @param list<\stdClass> $rows Matching file records.
+     * @param string $path Registered release path.
+     * @param bool $attachment Whether the response is an owner download.
+     * @return FileResponse|null
+     * @throws \Throwable When the stored file is ambiguous or invalid.
+     */
+    private function verifyFile(array $rows, string $path, bool $attachment = false): ?FileResponse
+    {
         if ($rows === []) {
             return null;
         }
         
         if (count($rows) !== 1) {
-            throw new RuntimeException('Ambiguous file in published revision.');
+            throw new RuntimeException('Ambiguous release file.');
         }
         
         $row = $rows[0];
         
         if ($row->contentId === null || $row->storedSize === null || (int) $row->storedSize !== (int) $row->size) {
-            throw new RuntimeException('Published file content is missing or has the wrong size.');
+            throw new RuntimeException('File content is missing or has the wrong size.');
         }
         
         $stream = $this->readContent((int) $row->contentId, (int) $row->size, $row->checksum);
         
-        return new FileResponse($path, (int) $row->size, $stream);
+        return new FileResponse($path, (int) $row->size, $stream, $attachment);
     }
 
     /**

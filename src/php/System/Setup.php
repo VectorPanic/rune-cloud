@@ -290,7 +290,7 @@ final class Setup
     private function createGameVersionController(DeveloperAuth $authentication, Publisher $publisher): GameVersionController
     {
         $versions = $this->createGameVersions();
-        return new GameVersionController($versions, $authentication, $publisher, $this->createGameDeletion());
+        return new GameVersionController($versions, $authentication, $publisher, $this->createGameDeletion(), new Files($this->database));
     }
 
     /**
@@ -343,7 +343,7 @@ final class Setup
     private function createScreensaverVersionController(DeveloperAuth $authentication, Publisher $publisher): ScreensaverVersionController
     {
         $versions = $this->createScreensaverVersions();
-        return new ScreensaverVersionController($versions, $publisher, $authentication, $this->createScreensaverDeletion());
+        return new ScreensaverVersionController($versions, $publisher, $authentication, $this->createScreensaverDeletion(), new Files($this->database));
     }
 
     /**

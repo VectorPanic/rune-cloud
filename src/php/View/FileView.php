@@ -58,6 +58,9 @@ final class FileView
             header('Content-Length: ' . $stat['size']);
             header('X-Content-Type-Options: nosniff');
             header('Cache-Control: no-store');
+            if ($file->attachment) {
+                header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode(basename($file->path)));
+            }
 
             if (@fpassthru($stream) === false) {
                 error_log('Unable to finish streaming published file.');

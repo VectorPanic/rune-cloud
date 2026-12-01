@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace RuneCloud\Controller;
 
 use RuneCloud\Http\Request;
+use RuneCloud\Http\FileResponse;
 use RuneCloud\Http\JsonResponse;
 use RuneCloud\Security\DeveloperAuth;
 use RuneCloud\Model\GameVersions;
 use RuneCloud\Game\Deletion;
 use RuneCloud\Http\HttpException;
+use RuneCloud\Library\Files;
 use RuneCloud\Library\Publisher;
 
 /**
@@ -47,6 +49,12 @@ final class GameVersionController
      */
     private readonly Publisher $publisher;
 
+    /**
+     * Verified release file reader.
+     * @var Files
+     */
+    private readonly Files $files;
+
     //--------------------------------------------------------------------------
     // Constructor
     //--------------------------------------------------------------------------
@@ -58,13 +66,15 @@ final class GameVersionController
      * @param DeveloperAuth $authentication DeveloperAuth service.
      * @param Publisher $publisher Library publication service.
      * @param Deletion $deletion Version deletion service.
+     * @param Files $files Verified release file reader.
      */
     public function __construct(
-        GameVersions $versions, DeveloperAuth $authentication, Publisher $publisher, Deletion $deletion
+        GameVersions $versions, DeveloperAuth $authentication, Publisher $publisher, Deletion $deletion, Files $files
     )
     {
         $this->versions = $versions;
         $this->deletion = $deletion;
+        $this->files = $files;
         $this->authentication = $authentication;
         $this->publisher = $publisher;
     }
@@ -123,6 +133,22 @@ final class GameVersionController
     public function show(string $id, string $version, Request $request): array
     {
         return $this->versions->get($id, $version, $this->authentication->optionalDeveloperId($request));
+    }
+
+    /**
+     * Downloads a file from a version owned by the authenticated developer.
+     * @param string $id Owned content identifier.
+     * @param string $version Exact version string.
+     * @param string $path Registered file path.
+     * @param Request $request Developer credentials.
+     * @return FileResponse
+     * @throws \Throwable When authentication, lookup or verification fails.
+     */
+    public function download(string $id, string $version, string $path, Request $request): FileResponse
+    {
+        $developer = $this->authentication->requireDeveloper($request);
+        return $this->files->findOwnedVersion('games', $id, $version, $path, (int) $developer->id)
+            ?? throw new HttpException('not_found', 404);
     }
 
     /**

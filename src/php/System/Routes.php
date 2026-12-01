@@ -15,6 +15,7 @@ use RuneCloud\Controller\ScreensaverController;
 use RuneCloud\Controller\ScreensaverVersionController;
 use RuneCloud\Controller\TagController;
 use RuneCloud\Controller\TokenController;
+use RuneCloud\Http\FileResponse;
 use RuneCloud\Http\JsonResponse;
 use RuneCloud\Http\Request;
 use RuneCloud\Http\Router;
@@ -113,6 +114,8 @@ final class Routes
             fn ($id, $version): array => $controller->show($id, $version, $request));
         $router->add('DELETE', '/v1/games/{id}/versions/{version}',
             fn ($id, $version): array => $controller->delete($id, $version, $request));
+        $router->add('GET', '/v1/games/{id}/versions/{version}/files/{path...}',
+            fn ($id, $version, $path): FileResponse => $controller->download($id, $version, $path, $request));
         $router->add('POST', '/v1/games/{id}/versions/{version}/files',
             fn ($id, $version): JsonResponse => $controller->upload($id, $version, $request));
         $router->add('POST', '/v1/games/{id}/versions/{version}/publish',
@@ -184,6 +187,8 @@ final class Routes
             fn ($id): JsonResponse => $controller->create($id, $request));
         $router->add('GET', '/v1/screensavers/{id}/versions/{version}',
             fn ($id, $version): array => $controller->show($id, $version, $request));
+        $router->add('GET', '/v1/screensavers/{id}/versions/{version}/files/{path...}',
+            fn ($id, $version, $path): FileResponse => $controller->download($id, $version, $path, $request));
         $router->add('POST', '/v1/screensavers/{id}/versions/{version}/files',
             fn ($id, $version): JsonResponse => $controller->upload($id, $version, $request));
         $router->add('POST', '/v1/screensavers/{id}/versions/{version}/publish',

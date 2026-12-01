@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace RuneCloud\Controller;
 
 use RuneCloud\Http\HttpException;
+use RuneCloud\Http\FileResponse;
 use RuneCloud\Http\JsonResponse;
 use RuneCloud\Http\Request;
+use RuneCloud\Library\Files;
 use RuneCloud\Library\Publisher;
 use RuneCloud\Model\ScreensaverVersions;
 use RuneCloud\Security\DeveloperAuth;
@@ -46,6 +48,12 @@ final class ScreensaverVersionController
      */
     private readonly Deletion $deletion;
 
+    /**
+     * Verified release file reader.
+     * @var Files
+     */
+    private readonly Files $files;
+
     //--------------------------------------------------------------------------
     // Constructor
     //--------------------------------------------------------------------------
@@ -56,13 +64,15 @@ final class ScreensaverVersionController
      * @param Publisher $publisher Publication service.
      * @param DeveloperAuth $authentication Developer authentication.
      * @param Deletion $deletion Owned content deletion.
+     * @param Files $files Verified release file reader.
      */
-    public function __construct(ScreensaverVersions $versions, Publisher $publisher, DeveloperAuth $authentication, Deletion $deletion)
+    public function __construct(ScreensaverVersions $versions, Publisher $publisher, DeveloperAuth $authentication, Deletion $deletion, Files $files)
     {
         $this->versions = $versions;
         $this->publisher = $publisher;
         $this->authentication = $authentication;
         $this->deletion = $deletion;
+        $this->files = $files;
     }
 
     //--------------------------------------------------------------------------
@@ -127,6 +137,22 @@ final class ScreensaverVersionController
         $developer = $this->authentication->requireDeveloper($request);
         $files = $request->files(['file']);
         return new JsonResponse($this->versions->upload($id, $version, (int) $developer->id, $files['file']), 201);
+    }
+
+    /**
+     * Downloads a file from a version owned by the authenticated developer.
+     * @param string $id Owned content identifier.
+     * @param string $version Exact version string.
+     * @param string $path Registered file path.
+     * @param Request $request Developer credentials.
+     * @return FileResponse
+     * @throws \Throwable When authentication, lookup or verification fails.
+     */
+    public function download(string $id, string $version, string $path, Request $request): FileResponse
+    {
+        $developer = $this->authentication->requireDeveloper($request);
+        return $this->files->findOwnedVersion('screensavers', $id, $version, $path, (int) $developer->id)
+            ?? throw new HttpException('not_found', 404);
     }
 
     /**

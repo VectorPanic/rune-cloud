@@ -539,6 +539,7 @@ final class GameVersions
             }
             $files[$kind] = [
                 'filename' => $kind === 'game' ? 'game.js' : 'icon.png',
+                'path' => $file->path,
                 'size' => (int) $file->size, 'sha256' => $file->checksum, 'uploaded_at' => $file->uploadedAt,
             ];
         }

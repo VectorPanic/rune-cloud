@@ -34,6 +34,13 @@ final class FileResponse
      */
     public readonly mixed $stream;
 
+    /**
+     * Whether the file should be saved as an attachment.
+     *
+     * @var bool
+     */
+    public readonly bool $attachment;
+
     //--------------------------------------------------------------------------
     // Constructor
     //--------------------------------------------------------------------------
@@ -44,11 +51,13 @@ final class FileResponse
      * @param string $path Revision-relative file path.
      * @param int $size Published size in bytes.
      * @param resource $stream Verified, rewound binary stream; the view closes it after rendering.
+     * @param bool $attachment Whether to send a download filename.
      */
-    public function __construct(string $path, int $size, mixed $stream)
+    public function __construct(string $path, int $size, mixed $stream, bool $attachment = false)
     {
         $this->path = $path;
         $this->size = $size;
         $this->stream = $stream;
+        $this->attachment = $attachment;
     }
 }
